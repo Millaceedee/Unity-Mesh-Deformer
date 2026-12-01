@@ -76,7 +76,7 @@ tmpinst-dir.stamp
 *.apk
 *.aab
 *.obb
-*.unitypackage
+# *.unitypackage
 *.unitypackage.meta
 *.app
 
