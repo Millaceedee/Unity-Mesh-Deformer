@@ -10,13 +10,15 @@ Unity Mesh Deformer is an experimental art-tech project demonstrating how actual
 
 The project explores an alternative approach to traditional mesh deformation. Instead of relying on external model editing, Blender weight painting, or pre-authored deformation rigs, mesh geometry is modified directly during gameplay.
 
-It includes real-time CPU-based vertex deformation, collider-driven interaction, and a specialized geometric penetration deformation example.
+It includes real-time CPU-based vertex deformation, collider-driven interaction, optional runtime MeshCollider updates, and a specialized geometric penetration deformation example.
 
 ## Features
 
 - **Runtime CPU Deformation:** Modify actual mesh vertices directly using C#.
 - **Collider-Driven Interaction:** Calculate deformation based on spatial proximity to Unity colliders.
 - **Runtime Penetration Response:** Calculate vertex displacement in relation to an interacting collider.
+- **Optional Runtime Collider Updates:** Dynamically update MeshCollider geometry to match the deformed mesh.
+- **Adjustable Collider Update Interval:** Control how frequently MeshColliders are rebuilt to balance collision accuracy and performance.
 - **No External Model Editing:** No Blender deformation setup, weight painting, or pre-deformed models required.
 - **Smooth Deformation:** Adjustable influence radius, displacement strength, and response speed.
 - **Dynamic Mesh Updates:** Recalculate mesh normals and bounds after deformation.
@@ -56,6 +58,22 @@ This example demonstrates how custom geometric calculations can create specializ
 
 **Note:** This implementation uses manually configured torus geometry parameters and is designed for the corresponding torus-shaped interaction setup.
 
+### 3. Optional Runtime MeshCollider Updates
+
+Both deformation scripts support optional runtime MeshCollider updates.
+
+When enabled, the corresponding MeshCollider is updated to follow the modified mesh geometry. This allows collision geometry to match the visible deformation instead of retaining the original mesh shape.
+
+Collider updates can be enabled or disabled directly in the Unity Inspector.
+
+An adjustable update interval allows developers to control how frequently the collider geometry is rebuilt.
+
+**Performance:** Initial testing showed only a small FPS impact when runtime collider updates were enabled. Actual performance depends on mesh complexity, update frequency, hardware, and the number of deforming objects.
+
+The collider update functionality is optional, allowing developers to use visual deformation without the additional physics processing when collider deformation is not required.
+
+**Important:** The general-purpose deformation uses a CapsuleCollider for interaction detection. A non-convex MeshCollider cannot be used with `Collider.ClosestPoint()` in this implementation. The deforming MeshCollider is used separately for collision geometry.
+
 ## Benefits
 
 - No external modeling software required for deformation setup.
@@ -63,6 +81,8 @@ This example demonstrates how custom geometric calculations can create specializ
 - Works directly with existing Unity meshes.
 - Deformation is calculated dynamically during gameplay.
 - Adjustable deformation behavior through Inspector parameters.
+- Optional collision geometry deformation.
+- Adjustable collider update frequency for performance control.
 - Useful for experimentation, prototyping, and interactive 3D applications.
 - Provides an accessible starting point for developers exploring procedural geometry.
 - Offers an alternative to shader-based deformation for projects requiring direct mesh geometry modification.
@@ -78,7 +98,7 @@ This project is an experimental CPU-based implementation, not a fully optimized 
 - **No GPU Acceleration:** Vertex calculations are performed on the CPU.
 - **No Automatic Mesh Topology:** The system modifies existing vertices and does not generate additional geometry.
 - **Specialized Geometry:** The Penetrator Deformer uses a torus-based mathematical distance calculation rather than a universal collider surface calculation.
-- **No Automatic Collider Updates:** The scripts modify the visual mesh but do not automatically update a corresponding MeshCollider.
+- **Optional Collider Updates:** MeshCollider updates can be enabled or disabled. Rebuilding collision geometry introduces additional physics processing, depending on mesh complexity and update frequency.
 - **Original Geometry Reference:** Deformation is calculated from the original mesh vertices rather than accumulating new deformation on top of previous frames.
 
 ## Requirements
@@ -86,6 +106,7 @@ This project is an experimental CPU-based implementation, not a fully optimized 
 - Unity 3D
 - A GameObject with a MeshFilter component
 - A compatible target Collider
+- A MeshCollider for optional runtime collider deformation
 - A mesh with sufficient vertex density for the desired deformation
 
 ## Installation
@@ -93,7 +114,7 @@ This project is an experimental CPU-based implementation, not a fully optimized 
 ### Recommended: Full Scene (`Mesh Deformer.zip`)
 
 1. Download and extract **`Mesh Deformer.zip`**.
-2. Open the included scene in Unity — all settings and references are already configured so you can start testing immediately without manual tweaking.
+2. Open the included scene in Unity. All settings and references are already configured so you can start testing immediately without manual tweaking.
 
 ### Alternative: Scripts, Assets, or `.unitypackage`
 
@@ -116,21 +137,27 @@ Alternatively, you can import the scripts into an existing Unity project and con
 
 | Parameter | Description |
 |---|---|
-| Penetrator | Target collider used for deformation |
-| Influence Radius | Distance at which deformation begins |
-| Max Displacement | Maximum vertex displacement |
-| Response Speed | Speed of the deformation response |
+| Penetrator | Target collider used for deformation. A CapsuleCollider is recommended. |
+| Influence Radius | Distance at which deformation begins. |
+| Max Displacement | Maximum vertex displacement. |
+| Response Speed | Speed of the deformation response. |
+| Update Collider | Enables or disables runtime MeshCollider updates. |
+| Mesh Collider | MeshCollider assigned to the deforming object. |
+| Collider Update Interval | Time interval between MeshCollider updates. |
 
 ### Penetrator Deformer
 
 | Parameter | Description |
 |---|---|
-| Target | Torus-shaped target collider |
-| Major Radius | Radius from the torus center to the tube center |
-| Tube Radius | Radius of the torus tube |
-| Straightening Strength | Maximum straightening amount |
-| Influence Radius | Distance at which deformation begins |
-| Response Speed | Speed of the deformation response |
+| Target | Torus-shaped target collider. |
+| Major Radius | Radius from the torus center to the tube center. |
+| Tube Radius | Radius of the torus tube. |
+| Straightening Strength | Maximum straightening amount. |
+| Influence Radius | Distance at which deformation begins. |
+| Response Speed | Speed of the deformation response. |
+| Update Collider | Enables or disables runtime MeshCollider updates. |
+| Mesh Collider | MeshCollider assigned to the deforming object. |
+| Collider Update Interval | Time interval between MeshCollider updates. |
 
 ## Intended Use
 
@@ -164,13 +191,6 @@ If you find my work useful and want to support further development, tutorials, a
 [patreon.com/Millaceedee](https://www.patreon.com/Millaceedee/)
 
 Every bit of support helps me continue exploring new ideas and sharing what I learn with other creators.
-
-## Author
-
-**Millaceedee**
-
-- GitHub: [@Millaceedee](https://github.com/Millaceedee)
-- Patreon: [Millaceedee](https://www.patreon.com/Millaceedee/)
 
 ---
 
