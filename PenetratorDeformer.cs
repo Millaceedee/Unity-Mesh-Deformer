@@ -1,3 +1,4 @@
+
 // MIT License
 // Copyright (c) Millaceedee (https://github.com/Millaceedee)
 
@@ -24,11 +25,19 @@ public class PenetratorDeformer : MonoBehaviour
     [Min(0.1f)]
     public float responseSpeed = 5f;
 
+    [Header("Collider  🔄")]
+    public bool updateCollider = false;
+    public MeshCollider meshCollider;
+
+    [Min(0.01f)]
+    public float colliderUpdateInterval = 0.05f;
+
     private Mesh mesh;
     private Vector3[] originalVertices;
     private Vector3[] deformedVertices;
 
     private float currentStraightening;
+    private float nextColliderUpdate;
 
     private void Awake()
     {
@@ -37,6 +46,10 @@ public class PenetratorDeformer : MonoBehaviour
 
         originalVertices = mesh.vertices;
         deformedVertices = new Vector3[originalVertices.Length];
+
+        // Automatically find the MeshCollider if one is attached.
+        if (meshCollider == null)
+            meshCollider = GetComponent<MeshCollider>();
     }
 
     private void Update()
@@ -45,10 +58,12 @@ public class PenetratorDeformer : MonoBehaviour
 
         if (target != null)
         {
+            // Calculate the distance between the banana and the torus surface.
             float distance = CalculateTorusDistance();
 
             if (distance < influenceRadius)
             {
+                // Calculate a smooth contact value based on the distance.
                 float contact = 1f - Mathf.SmoothStep(
                     0f,
                     influenceRadius,
@@ -60,6 +75,7 @@ public class PenetratorDeformer : MonoBehaviour
             }
         }
 
+        // Smoothly interpolate the deformation response over time.
         float blend = 1f - Mathf.Exp(
             -responseSpeed * Time.deltaTime
         );
@@ -76,12 +92,14 @@ public class PenetratorDeformer : MonoBehaviour
             Vector3 original = originalVertices[i];
 
             // The original banana is curved along its local Y axis.
+            // Set the Y coordinate to zero to straighten the geometry.
             Vector3 straightened = new Vector3(
                 original.x,
                 0f,
                 original.z
             );
 
+            // Blend between the original and straightened vertex positions.
             deformedVertices[i] = Vector3.Lerp(
                 original,
                 straightened,
@@ -89,9 +107,34 @@ public class PenetratorDeformer : MonoBehaviour
             );
         }
 
+        // Apply the updated vertices to the mesh.
         mesh.vertices = deformedVertices;
+
+        // Recalculate mesh normals and bounds after deformation.
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
+
+        // Update the MeshCollider to follow the deformed geometry.
+        UpdateMeshCollider();
+    }
+
+    private void UpdateMeshCollider()
+    {
+        // Skip collider updates if disabled or no MeshCollider is assigned.
+        if (!updateCollider || meshCollider == null)
+            return;
+
+        // Limit collider updates to the configured interval.
+        if (Time.time < nextColliderUpdate)
+            return;
+
+        nextColliderUpdate = Time.time +
+            Mathf.Max(0.01f, colliderUpdateInterval);
+
+        // Clear the previous mesh reference before assigning the updated mesh.
+        // This forces Unity to rebuild the collider geometry.
+        meshCollider.sharedMesh = null;
+        meshCollider.sharedMesh = mesh;
     }
 
     private float CalculateTorusDistance()
@@ -155,6 +198,14 @@ public class PenetratorDeformer : MonoBehaviour
 
     private void OnDestroy()
     {
+        // Remove the reference to the runtime mesh before destroying it.
+        if (meshCollider != null &&
+            meshCollider.sharedMesh == mesh)
+        {
+            meshCollider.sharedMesh = null;
+        }
+
+        // Destroy the runtime mesh instance.
         if (mesh != null)
             Destroy(mesh);
     }
